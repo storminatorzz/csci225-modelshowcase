@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+    <head>
+        <title>The Hangar</title>
+        <meta charset="UTF-8">
+        <link rel="stylesheet" href="css/main.css">
+    </head>
+    <body>
+        <header style="display:flex; gap:16px">
+            <!--icon-->
+            <a href="aboutUs.html"> About Us </a>
+            <a href="modelGallery.html>"> Model Kits </a>
+            <a href="usersModelGallery.html"> Builds </a>
+            <a href="login.html"> Login </a> <!-- place this thing to the left in the header bar :D -->
+        </header>
+        <main>
+            <section id="slidingGalleryFilter">
+
+            </section>
+            <section id="slidingGallery">
+            <!-- sliding can be done through displaying elements by index from a list, copied on page refresh and changed on filtering -->
+            <!-- with overflow handling (when Index reaches one above the highest index, subtract displayed index by that much,
+              vice versa for left arrow, and +1 displayed index on all 3 slide objects on click)-->
+                <div style="display:flex; gap:8px">
+                    <div id="slideLeftArrow">
+
+                    </div>
+                    <div id="slideObject1">
+                        <div id="slideObject1_image">
+                            <img id="slideObject1_imagePlaceholder" src="img/placeholderGundam.jpg">
+                        </div>
+                    </div>
+                    <div id="slideObject2">
+                        <div id="slideObject2_image">
+                            <img id="slideObject2_imagePlaceholder" src="img/placeholderGundam.jpg">
+                        </div>
+                    </div>
+                    <div id="slideObject3">
+                        <div id="slideObject3_image">
+                            <img id="slideObject3_imagePlaceholder" src="img/placeholderGundam.jpg">
+                        </div>
+                    </div>
+                    <div id="slideRightArrow">
+
+                    </div>
+                </div>
+            </section>
+            <footer></footer>
+        </main>
+    </body>
+</html> 
