@@ -7,8 +7,8 @@
     <body>
         <header style="display:flex; gap:16px">
             <!--icon-->
-            <a href="aboutUs.html"> About Us </a>
-            <a href="modelGallery.html>"> Model Kits </a>
+            <a href="index.html"> About Us </a>
+            <a href="modelGallery.html"> Model Kits </a>
             <a href="usersModelGallery.html"> Builds </a>
             <a href="login.html"> Login </a> <!-- place this thing to the left in the header bar :D -->
         </header>
@@ -21,30 +21,146 @@
             <!-- with overflow handling (when Index reaches one above the highest index, subtract displayed index by that much,
               vice versa for left arrow, and +1 displayed index on all 3 slide objects on click)-->
                 <div style="display:flex; gap:8px">
-                    <div id="slideLeftArrow">
-
-                    </div>
+                    <button id="slideLeftArrow" type="button" aria-label="Show previous models">&larr;</button>
                     <div id="slideObject1">
                         <div id="slideObject1_image">
                             <img id="slideObject1_imagePlaceholder" src="img/placeholderGundam.jpg">
                         </div>
+                        <p id="slideObject1_name"></p>
                     </div>
                     <div id="slideObject2">
                         <div id="slideObject2_image">
                             <img id="slideObject2_imagePlaceholder" src="img/placeholderGundam.jpg">
                         </div>
+                        <p id="slideObject2_name"></p>
                     </div>
                     <div id="slideObject3">
                         <div id="slideObject3_image">
                             <img id="slideObject3_imagePlaceholder" src="img/placeholderGundam.jpg">
                         </div>
+                        <p id="slideObject3_name"></p>
                     </div>
-                    <div id="slideRightArrow">
-
-                    </div>
+                    <button id="slideRightArrow" type="button" aria-label="Show next models">&rarr;</button>
                 </div>
+                <p id="slidingGalleryMessage" role="status" aria-live="polite"></p>
             </section>
             <footer></footer>
         </main>
+
+
+
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+            import { get, getDatabase, ref } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+            const firebaseConfig = {
+                apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+                authDomain: "database2026-7e4bd.firebaseapp.com",
+                databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+                projectId: "database2026-7e4bd",
+                storageBucket: "database2026-7e4bd.firebasestorage.app",
+                messagingSenderId: "133541259769",
+                appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+                measurementId: "G-PKWGQWZV9X"
+            };
+
+            // Initialize Firebase
+            const app = initializeApp(firebaseConfig);
+            const database = getDatabase(app);
+            const placeholderImage = "img/placeholderGundam.jpg";
+            const slideIds = ["slideObject1", "slideObject2", "slideObject3"];
+            let galleryObjects = [];
+            let centerIndex = 0;
+
+            function copyDatabaseObjects(data) {
+                if (Array.isArray(data)) {
+                    return data
+                        .filter((item) => item && typeof item === "object")
+                        .map((item) => ({ ...item }));
+                }
+                if (data && typeof data === "object") {
+                    return Object.entries(data).map(([id, item]) => ({
+                        ...(item && typeof item === "object" ? item : { value: item }),
+                        id
+                    }));
+                }
+                return [];
+            }
+
+            function getModelName(model) {
+                return model.name ?? model.modelName ?? model.title ?? model.kitName ?? "";
+            }
+
+            function getModelImage(model) {
+                const image = model.imageUrl ?? model.imageURL ?? model.image ?? model.img ?? model.photo;
+                if (typeof image === "string" && image.length > 0) {
+                    return image;
+                }
+                if (image && typeof image.url === "string") {
+                    return image.url;
+                }
+                return placeholderImage;
+            }
+
+            function setGalleryObjects(objects) {
+                galleryObjects = copyDatabaseObjects(objects);
+                centerIndex = 0;
+                renderSlides();
+            }
+
+            function renderSlides() {
+                const message = document.getElementById("slidingGalleryMessage");
+
+                if (galleryObjects.length === 0) {
+                    slideIds.forEach((slideId) => {
+                        const slide = document.getElementById(slideId);
+                        const image = slide.querySelector("img");
+                        image.src = placeholderImage;
+                        image.alt = "No model available";
+                        slide.querySelector("p").textContent = "";
+                    });
+                    message.textContent = "No model kits are available.";
+                    return;
+                }
+
+                message.textContent = "";
+                slideIds.forEach((slideId, offset) => {
+                    const modelIndex = (centerIndex + offset - 1 + galleryObjects.length) % galleryObjects.length;
+                    const model = galleryObjects[modelIndex];
+                    const slide = document.getElementById(slideId);
+                    const image = slide.querySelector("img");
+                    const name = getModelName(model);
+
+                    image.src = getModelImage(model);
+                    image.alt = name || "Model kit";
+                    slide.querySelector("p").textContent = name;
+                });
+            }
+
+            function moveSlides(amount) {
+                if (galleryObjects.length === 0) {
+                    return;
+                }
+                centerIndex = (centerIndex + amount + galleryObjects.length) % galleryObjects.length;
+                renderSlides();
+            }
+
+            document.getElementById("slideLeftArrow").addEventListener("click", () => moveSlides(-1));
+            document.getElementById("slideRightArrow").addEventListener("click", () => moveSlides(1));
+            window.modelGallery = { setObjects: setGalleryObjects };
+
+            async function loadModelKits() {
+                const message = document.getElementById("slidingGalleryMessage");
+                message.textContent = "Loading model kits...";
+                try {
+                    const snapshot = await get(ref(database, "modelKits"));
+                    setGalleryObjects(snapshot.val());
+                } catch (error) {
+                    console.error("Unable to load model kits from Firebase.", error);
+                    message.textContent = "Unable to load model kits. Please try again later.";
+                }
+            }
+
+            loadModelKits();
+        </script>
     </body>
 </html> 
