@@ -51,7 +51,7 @@
 
         <script type="module">
             import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-            import { get, getDatabase, ref } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+            import { collection, getDocs, getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
             const firebaseConfig = {
                 apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
                 authDomain: "database2026-7e4bd.firebaseapp.com",
@@ -65,7 +65,7 @@
 
             // Initialize Firebase
             const app = initializeApp(firebaseConfig);
-            const database = getDatabase(app);
+            const database = getFirestore(app);
             const placeholderImage = "img/placeholderGundam.jpg";
             const slideIds = ["slideObject1", "slideObject2", "slideObject3"];
             let galleryObjects = [];
@@ -87,13 +87,17 @@
             }
 
             function getModelName(model) {
-                return model.name ?? model.modelName ?? model.title ?? model.kitName ?? "";
+                return model.Name ?? model.name ?? model.modelName ?? model.title ?? model.kitName ?? "";
             }
 
             function getModelImage(model) {
-                const image = model.imageUrl ?? model.imageURL ?? model.image ?? model.img ?? model.photo;
+                const image = model["Img path"] ?? model.imageUrl ?? model.imageURL ?? model.image ?? model.img ?? model.photo;
                 if (typeof image === "string" && image.length > 0) {
-                    return image;
+                    const path = image.trim().replace(/\\/g, "/");
+                    if (/^(?:https?:|data:|blob:|\/|\.{1,2}\/|img\/)/i.test(path)) {
+                        return path;
+                    }
+                    return `img/${path}`;
                 }
                 if (image && typeof image.url === "string") {
                     return image.url;
@@ -152,8 +156,11 @@
                 const message = document.getElementById("slidingGalleryMessage");
                 message.textContent = "Loading model kits...";
                 try {
-                    const snapshot = await get(ref(database, "modelKits"));
-                    setGalleryObjects(snapshot.val());
+                    const snapshot = await getDocs(collection(database, "modelKits"));
+                    setGalleryObjects(snapshot.docs.map((document) => ({
+                        ...document.data(),
+                        id: document.id
+                    })));
                 } catch (error) {
                     console.error("Unable to load model kits from Firebase.", error);
                     message.textContent = "Unable to load model kits. Please try again later.";
