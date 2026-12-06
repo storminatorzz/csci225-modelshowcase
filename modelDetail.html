@@ -1,20 +1,185 @@
-<!-- flex display of two sides: model details and reviews . model details containing model name, image, description, and store links, reviews containing average review, and current text reviews with content and rating -->
 <!DOCTYPE html>
+<html lang="en">
     <head>
-        <title>The Hangar - Model Detail </title> <!-- replace 'Model Detail' with model kit name, if possible-->
+        <title>The Hangar - Model Detail</title>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="css/main.css">
     </head>
     <body>
-        <header style="display:flex; gap:16px">
-            <!--icon-->
-            <a href="index.html"> About Us </a>
-            <a href="modelGallery.html"> Model Kits </a>
-            <a href="usersModelGallery.html"> Builds </a>
-            <a href="login.html"> Login </a> <!-- place this thing to the left in the header bar :D -->
+        <header class="site-header">
+            <a href="index.html">About Us</a>
+            <a href="modelGallery.html">Model Kits</a>
+            <a href="usersModelGallery.html">Builds</a>
+            <a href="login.html">Login</a>
         </header>
-        <main>
-            
+        <main class="model-detail">
+            <section class="model-detail__info" aria-labelledby="modelName">
+                <p id="modelDetailMessage" role="status" aria-live="polite">Loading model details...</p>
+                <img
+                    class="model-detail__image"
+                    id="modelImage"
+                    src="img/placeholderGundam.jpg"
+                    alt="Placeholder image for the selected model kit"
+                >
+                <div class="model-detail__copy">
+                    <p class="model-detail__eyebrow">Model kit</p>
+                    <h1 id="modelName">Loading model...</h1>
+                    <p id="modelDescription">Loading model details...</p>
+                    <div class="model-detail__store">
+                        <h2>Where to buy</h2>
+                        <a id="storeLink" target="_blank" rel="noopener noreferrer" hidden>Visit store</a>
+                        <p id="storeLinkMessage">Loading store information...</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="model-detail__reviews" aria-labelledby="reviewsHeading">
+                <h2 id="reviewsHeading">Reviews</h2>
+                <p class="model-detail__empty-state" role="status">
+                    Reviews and review writing will be available here once the review feature is implemented.
+                </p>
+            </section>
         </main>
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+            import { doc, getDoc, getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+            const firebaseConfig = {
+                apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+                authDomain: "database2026-7e4bd.firebaseapp.com",
+                databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+                projectId: "database2026-7e4bd",
+                storageBucket: "database2026-7e4bd.firebasestorage.app",
+                messagingSenderId: "133541259769",
+                appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+                measurementId: "G-PKWGQWZV9X"
+            };
+
+            const app = initializeApp(firebaseConfig);
+            const database = getFirestore(app);
+            const placeholderImage = "img/placeholderGundam.jpg";
+
+            function getModelName(model) {
+                return model.Name ?? model.name ?? model.modelName ?? model.title ?? model.kitName ?? "";
+            }
+
+            function getModelImage(model) {
+                const image = model["Img path"] ?? model.imageUrl ?? model.imageURL ?? model.image ?? model.img ?? model.photo;
+                if (typeof image === "string" && image.trim().length > 0) {
+                    const path = image.trim().replace(/\\/g, "/");
+                    if (/^(?:https?:|data:|blob:|\/|\.{1,2}\/|img\/)/i.test(path)) {
+                        return path;
+                    }
+                    return `img/${path}`;
+                }
+                if (image && typeof image.url === "string") {
+                    return image.url;
+                }
+                return placeholderImage;
+            }
+
+            function getModelDescription(model) {
+                const description = model.Description ?? model.description ?? model.modelDescription ?? model["Model description"];
+                return typeof description === "string" ? description.trim() : "";
+            }
+
+            function getStoreUrl(model) {
+                const store = model.StoreLink ?? model["Store link"] ?? model["Store Link"] ?? model.storeLink ?? model.storeUrl ?? model.storeURL ?? model.store_link ?? model.store;
+                if (typeof store === "string") {
+                    return store.trim();
+                }
+                if (store && typeof store.url === "string") {
+                    return store.url.trim();
+                }
+                return "";
+            }
+
+            function showUnavailable(name, description, message) {
+                document.title = `The Hangar - ${name}`;
+                document.getElementById("modelName").textContent = name;
+                document.getElementById("modelDescription").textContent = description;
+                const image = document.getElementById("modelImage");
+                image.src = placeholderImage;
+                image.alt = "No model image available";
+                document.getElementById("modelDetailMessage").textContent = message;
+                document.getElementById("storeLink").hidden = true;
+                document.getElementById("storeLinkMessage").textContent = "A store link is not available.";
+            }
+
+            function displayModel(model) {
+                const name = getModelName(model);
+                const displayName = typeof name === "string" && name.trim() ? name.trim() : "Unnamed model kit";
+                document.title = `The Hangar - ${displayName}`;
+                document.getElementById("modelName").textContent = displayName;
+
+                const image = document.getElementById("modelImage");
+                image.src = getModelImage(model);
+                image.alt = `${displayName} model kit`;
+
+                const description = getModelDescription(model);
+                document.getElementById("modelDescription").textContent = description || "Description is not available for this model.";
+
+                const storeLink = document.getElementById("storeLink");
+                const storeLinkMessage = document.getElementById("storeLinkMessage");
+                const storeValue = getStoreUrl(model);
+                storeLink.hidden = true;
+                storeLink.removeAttribute("href");
+
+                if (!storeValue) {
+                    storeLinkMessage.textContent = "A store link is not available for this model.";
+                } else {
+                    try {
+                        const storeUrl = new URL(storeValue, window.location.href);
+                        if (storeUrl.protocol !== "http:" && storeUrl.protocol !== "https:") {
+                            throw new Error("Store links must use HTTP or HTTPS.");
+                        }
+                        storeLink.href = storeUrl.href;
+                        storeLink.textContent = "Visit store";
+                        storeLink.hidden = false;
+                        storeLinkMessage.textContent = "";
+                    } catch (error) {
+                        console.error("The model has an invalid store link.", error);
+                        storeLinkMessage.textContent = "The store link for this model is invalid.";
+                    }
+                }
+
+                document.getElementById("modelDetailMessage").textContent = "";
+            }
+
+            async function loadModel() {
+                const modelId = new URLSearchParams(window.location.search).get("id");
+                if (!modelId) {
+                    showUnavailable(
+                        "No model selected",
+                        "Choose a model kit from the Model Kits gallery to view its details.",
+                        "No model was selected."
+                    );
+                    return;
+                }
+
+                try {
+                    const modelSnapshot = await getDoc(doc(database, "modelKits", modelId));
+                    if (!modelSnapshot.exists()) {
+                        showUnavailable(
+                            "Model not found",
+                            "This model kit could not be found in the catalog.",
+                            "The selected model kit could not be found."
+                        );
+                        return;
+                    }
+                    displayModel(modelSnapshot.data());
+                } catch (error) {
+                    console.error("Unable to load model details from Firebase.", error);
+                    showUnavailable(
+                        "Model unavailable",
+                        "Model details could not be loaded. Please try again later.",
+                        "Unable to load model details."
+                    );
+                }
+            }
+
+            loadModel();
+        </script>
     </body>
 </html>

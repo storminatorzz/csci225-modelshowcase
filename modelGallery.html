@@ -5,41 +5,20 @@
         <link rel="stylesheet" href="css/main.css">
     </head>
     <body>
-        <header style="display:flex; gap:16px">
-            <!--icon-->
-            <a href="index.html"> About Us </a>
-            <a href="modelGallery.html"> Model Kits </a>
-            <a href="usersModelGallery.html"> Builds </a>
-            <a href="login.html"> Login </a> <!-- place this thing to the left in the header bar :D -->
+        <header class="site-header">
+            <a href="index.html">About Us</a>
+            <a href="modelGallery.html">Model Kits</a>
+            <a href="usersModelGallery.html">Builds</a>
+            <a href="login.html">Login</a>
         </header>
         <main>
             <section id="slidingGalleryFilter">
 
             </section>
             <section id="slidingGallery">
-            <!-- sliding can be done through displaying elements by index from a list, copied on page refresh and changed on filtering -->
-            <!-- with overflow handling (when Index reaches one above the highest index, subtract displayed index by that much,
-              vice versa for left arrow, and +1 displayed index on all 3 slide objects on click)-->
-                <div style="display:flex; gap:8px">
+                <div class="model-gallery-track">
                     <button id="slideLeftArrow" type="button" aria-label="Show previous models">&larr;</button>
-                    <div id="slideObject1">
-                        <div id="slideObject1_image">
-                            <img id="slideObject1_imagePlaceholder" src="img/placeholderGundam.jpg">
-                        </div>
-                        <p id="slideObject1_name"></p>
-                    </div>
-                    <div id="slideObject2">
-                        <div id="slideObject2_image">
-                            <img id="slideObject2_imagePlaceholder" src="img/placeholderGundam.jpg">
-                        </div>
-                        <p id="slideObject2_name"></p>
-                    </div>
-                    <div id="slideObject3">
-                        <div id="slideObject3_image">
-                            <img id="slideObject3_imagePlaceholder" src="img/placeholderGundam.jpg">
-                        </div>
-                        <p id="slideObject3_name"></p>
-                    </div>
+                    <div id="modelGallerySlides" class="model-gallery-slides"></div>
                     <button id="slideRightArrow" type="button" aria-label="Show next models">&rarr;</button>
                 </div>
                 <p id="slidingGalleryMessage" role="status" aria-live="polite"></p>
@@ -67,9 +46,13 @@
             const app = initializeApp(firebaseConfig);
             const database = getFirestore(app);
             const placeholderImage = "img/placeholderGundam.jpg";
-            const slideIds = ["slideObject1", "slideObject2", "slideObject3"];
+            const minimumCardWidth = 220;
+            const trackGap = 12;
+            const cardGap = 12;
+            const arrowWidth = 44;
             let galleryObjects = [];
-            let centerIndex = 0;
+            let firstVisibleIndex = 0;
+            let visibleCardCount = 0;
 
             function copyDatabaseObjects(data) {
                 if (Array.isArray(data)) {
@@ -107,49 +90,76 @@
 
             function setGalleryObjects(objects) {
                 galleryObjects = copyDatabaseObjects(objects);
-                centerIndex = 0;
+                firstVisibleIndex = 0;
                 renderSlides();
+            }
+
+            function getVisibleCardCount() {
+                const track = document.querySelector(".model-gallery-track");
+                const availableSlideWidth = track.clientWidth - (arrowWidth * 2) - (trackGap * 2);
+                const cardCapacity = Math.max(1, Math.floor(
+                    (availableSlideWidth + cardGap) / (minimumCardWidth + cardGap)
+                ));
+                return Math.max(1, Math.min(galleryObjects.length || 1, cardCapacity));
             }
 
             function renderSlides() {
                 const message = document.getElementById("slidingGalleryMessage");
+                const slidesContainer = document.getElementById("modelGallerySlides");
+                visibleCardCount = getVisibleCardCount();
+                slidesContainer.style.gridTemplateColumns = `repeat(${visibleCardCount}, minmax(0, 1fr))`;
+                slidesContainer.replaceChildren();
 
                 if (galleryObjects.length === 0) {
-                    slideIds.forEach((slideId) => {
-                        const slide = document.getElementById(slideId);
-                        const image = slide.querySelector("img");
-                        image.src = placeholderImage;
-                        image.alt = "No model available";
-                        slide.querySelector("p").textContent = "";
-                    });
                     message.textContent = "No model kits are available.";
                     return;
                 }
 
                 message.textContent = "";
-                slideIds.forEach((slideId, offset) => {
-                    const modelIndex = (centerIndex + offset - 1 + galleryObjects.length) % galleryObjects.length;
+                for (let offset = 0; offset < visibleCardCount; offset += 1) {
+                    const modelIndex = (firstVisibleIndex + offset) % galleryObjects.length;
                     const model = galleryObjects[modelIndex];
-                    const slide = document.getElementById(slideId);
-                    const image = slide.querySelector("img");
                     const name = getModelName(model);
-
+                    const card = document.createElement("article");
+                    card.className = "model-gallery-card";
+                    const detailLink = document.createElement("a");
+                    detailLink.className = "model-gallery-link";
+                    if (model.id) {
+                        detailLink.href = `modelDetail.html?id=${encodeURIComponent(model.id)}`;
+                    } else {
+                        detailLink.setAttribute("aria-disabled", "true");
+                    }
+                    const imageFrame = document.createElement("div");
+                    imageFrame.className = "model-gallery-image-frame";
+                    const image = document.createElement("img");
+                    image.className = "model-gallery-image";
                     image.src = getModelImage(model);
                     image.alt = name || "Model kit";
-                    slide.querySelector("p").textContent = name;
-                });
+                    imageFrame.append(image);
+                    const modelName = document.createElement("p");
+                    modelName.className = "model-gallery-name";
+                    modelName.textContent = name;
+                    detailLink.append(imageFrame, modelName);
+                    card.append(detailLink);
+                    slidesContainer.append(card);
+                }
             }
 
             function moveSlides(amount) {
                 if (galleryObjects.length === 0) {
                     return;
                 }
-                centerIndex = (centerIndex + amount + galleryObjects.length) % galleryObjects.length;
+                firstVisibleIndex = (firstVisibleIndex + amount + galleryObjects.length) % galleryObjects.length;
                 renderSlides();
             }
 
             document.getElementById("slideLeftArrow").addEventListener("click", () => moveSlides(-1));
             document.getElementById("slideRightArrow").addEventListener("click", () => moveSlides(1));
+            window.addEventListener("resize", () => {
+                if (getVisibleCardCount() !== visibleCardCount) {
+                    renderSlides();
+                }
+            });
             window.modelGallery = { setObjects: setGalleryObjects };
 
             async function loadModelKits() {
