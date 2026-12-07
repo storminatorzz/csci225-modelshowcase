@@ -1,19 +1,122 @@
 <!-- code for this section should be copied a little later into modelGallery.html development, with changes in database the model list is taken from-->
 <!DOCTYPE html>
-    <head>
-        <title>The Hangar - Model Detail </title> <!-- replace 'Model Detail' with model kit name, if possible-->
-        <meta charset="UTF-8">
-        <link rel="stylesheet" href="css/main.css">
-    </head>
-    <body>
-        <header class="site-header">
-            <a href="index.html">About Us</a>
-            <a href="modelGallery.html">Model Kits</a>
-            <a href="usersModelGallery.html">Builds</a>
-            <a href="login.html">Login</a>
-        </header>
-        <main>
-            
-        </main>
-    </body>
+<html lang="en">
+<head>
+    <title>The Hangar - Users' Builds</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html">About Us</a>
+        <details class="site-dropdown">
+            <summary>Model Kits</summary>
+            <nav class="site-dropdown__menu site-dropdown__menu--models" aria-label="Model Kits">
+                <a href="modelGallery.html">Model Kit Gallery</a>
+                <div data-model-kit-series-list>
+                    <p role="status">Loading model kits...</p>
+                </div>
+            </nav>
+        </details>
+        <details class="site-dropdown">
+            <summary>Builds</summary>
+            <nav class="site-dropdown__menu" aria-label="Builds">
+                <a href="usersModelGallery.html">User builds gallery</a>
+                <a href="usersModelUpload.html">Upload your build</a>
+            </nav>
+        </details>
+        <a href="login.html">Login</a>
+    </header>
+    <main class="build-gallery">
+        <h1>Users' Builds</h1>
+        <p>Browse builds shared by the community.</p>
+        <p id="buildGalleryMessage" role="status" aria-live="polite">Loading builds...</p>
+        <section id="buildGallery" class="build-gallery__grid" aria-label="Community builds"></section>
+    </main>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { collection, getDocs, getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+            authDomain: "database2026-7e4bd.firebaseapp.com",
+            databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+            projectId: "database2026-7e4bd",
+            storageBucket: "database2026-7e4bd.firebasestorage.app",
+            messagingSenderId: "133541259769",
+            appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+            measurementId: "G-PKWGQWZV9X"
+        };
+        const app = initializeApp(firebaseConfig);
+        const database = getFirestore(app);
+
+        function getBuildDate(build) {
+            if (build.createdAt && typeof build.createdAt.toDate === "function") {
+                return build.createdAt.toDate();
+            }
+            const date = new Date(build.createdAt);
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+
+        function createBuildCard(build) {
+            const card = document.createElement("article");
+            card.className = "build-card";
+
+            const image = document.createElement("img");
+            image.className = "build-card__image";
+            image.src = build.imageUrl;
+            image.alt = build.description || "A community model build";
+            image.loading = "lazy";
+            card.append(image);
+
+            const content = document.createElement("div");
+            content.className = "build-card__content";
+            const description = document.createElement("p");
+            description.textContent = build.description;
+            const attribution = document.createElement("p");
+            attribution.className = "build-card__attribution";
+            attribution.textContent = `User ID: ${build.userId}`;
+            content.append(description, attribution);
+
+            const date = getBuildDate(build);
+            if (date) {
+                const dateElement = document.createElement("time");
+                dateElement.dateTime = date.toISOString();
+                dateElement.textContent = date.toLocaleDateString();
+                content.append(dateElement);
+            }
+            card.append(content);
+            return card;
+        }
+
+        async function loadBuilds() {
+            const message = document.getElementById("buildGalleryMessage");
+            const gallery = document.getElementById("buildGallery");
+            try {
+                const snapshot = await getDocs(collection(database, "userBuilds"));
+                const builds = snapshot.docs
+                    .map((document) => document.data())
+                    .filter((build) => typeof build.imageUrl === "string"
+                        && typeof build.description === "string"
+                        && typeof build.userId === "string")
+                    .sort((a, b) => (getBuildDate(b)?.getTime() ?? 0) - (getBuildDate(a)?.getTime() ?? 0));
+
+                if (builds.length === 0) {
+                    message.textContent = "No builds have been shared yet.";
+                    return;
+                }
+
+                gallery.replaceChildren(...builds.map(createBuildCard));
+                message.textContent = "";
+            } catch (error) {
+                console.error("Unable to load user builds from Firebase.", error);
+                message.textContent = "Unable to load builds. Please try again later.";
+            }
+        }
+
+        loadBuilds();
+    </script>
+    <script type="module" src="js/site-header.js"></script>
+</body>
 </html>

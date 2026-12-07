@@ -12,8 +12,22 @@
 <body>
     <header class="site-header">
         <a href="index.html">About Us</a>
-        <a href="modelGallery.html">Model Kits</a>
-        <a href="usersModelGallery.html">Builds</a>
+        <details class="site-dropdown">
+            <summary>Model Kits</summary>
+            <nav class="site-dropdown__menu site-dropdown__menu--models" aria-label="Model Kits">
+                <a href="modelGallery.html">Model Kit Gallery</a>
+                <div data-model-kit-series-list>
+                    <p role="status">Loading model kits...</p>
+                </div>
+            </nav>
+        </details>
+        <details class="site-dropdown">
+            <summary>Builds</summary>
+            <nav class="site-dropdown__menu" aria-label="Builds">
+                <a href="usersModelGallery.html">User builds gallery</a>
+                <a href="usersModelUpload.html">Upload your build</a>
+            </nav>
+        </details>
         <a href="login.html">Login</a>
     </header>
 
@@ -83,6 +97,7 @@
             });
         </script>
     </main>
+    <script type="module" src="js/site-header.js"></script>
 </body>
 
 </html>

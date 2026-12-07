@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>The Hangar - Upload a Build</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html">About Us</a>
+        <details class="site-dropdown">
+            <summary>Model Kits</summary>
+            <nav class="site-dropdown__menu site-dropdown__menu--models" aria-label="Model Kits">
+                <a href="modelGallery.html">Model Kit Gallery</a>
+                <div data-model-kit-series-list>
+                    <p role="status">Loading model kits...</p>
+                </div>
+            </nav>
+        </details>
+        <details class="site-dropdown">
+            <summary>Builds</summary>
+            <nav class="site-dropdown__menu" aria-label="Builds">
+                <a href="usersModelGallery.html">User builds gallery</a>
+                <a href="usersModelUpload.html">Upload your build</a>
+            </nav>
+        </details>
+        <a href="login.html">Login</a>
+    </header>
+    <main class="build-upload">
+        <h1>Share Your Build</h1>
+        <p>Upload a picture and description. Your signed-in user ID will be shown with your build.</p>
+        <form id="buildUploadForm">
+            <p>
+                <label for="buildImage">Build picture</label>
+                <input id="buildImage" name="image" type="file" accept="image/*" required>
+            </p>
+            <p>
+                <label for="buildDescription">Description</label>
+                <textarea id="buildDescription" name="description" rows="5" maxlength="1000" required></textarea>
+            </p>
+            <button id="buildUploadButton" type="submit" disabled>Upload build</button>
+        </form>
+        <p id="buildUploadMessage" role="status" aria-live="polite">Checking sign-in...</p>
+        <p><a href="usersModelGallery.html">View users' builds</a></p>
+    </main>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { addDoc, collection, getFirestore, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+            authDomain: "database2026-7e4bd.firebaseapp.com",
+            databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+            projectId: "database2026-7e4bd",
+            storageBucket: "database2026-7e4bd.firebasestorage.app",
+            messagingSenderId: "133541259769",
+            appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+            measurementId: "G-PKWGQWZV9X"
+        };
+        const app = initializeApp(firebaseConfig);
+        const database = getFirestore(app);
+        const auth = getAuth(app);
+        const storage = getStorage(app);
+        const form = document.getElementById("buildUploadForm");
+        const uploadButton = document.getElementById("buildUploadButton");
+        const message = document.getElementById("buildUploadMessage");
+        let currentUser = null;
+        let uploading = false;
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            uploadButton.disabled = !user || uploading;
+            message.textContent = user
+                ? `Signed in. Your build will be attributed to user ID: ${user.uid}`
+                : "Sign in with Google before uploading a build.";
+        });
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (!currentUser || uploading || !form.reportValidity()) {
+                if (!currentUser) {
+                    message.textContent = "Sign in with Google before uploading a build.";
+                }
+                return;
+            }
+
+            const imageFile = document.getElementById("buildImage").files[0];
+            const description = document.getElementById("buildDescription").value.trim();
+            if (!imageFile || !imageFile.type.startsWith("image/")) {
+                message.textContent = "Choose a valid image file.";
+                return;
+            }
+            if (!description) {
+                message.textContent = "Enter a description for your build.";
+                return;
+            }
+
+            uploading = true;
+            uploadButton.disabled = true;
+            message.textContent = "Uploading your build...";
+            let imageReference;
+            try {
+                const safeFileName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+                imageReference = ref(storage, `userBuilds/${currentUser.uid}/${Date.now()}-${safeFileName}`);
+                await uploadBytes(imageReference, imageFile, { contentType: imageFile.type });
+                const imageUrl = await getDownloadURL(imageReference);
+                await addDoc(collection(database, "userBuilds"), {
+                    imageUrl,
+                    description,
+                    userId: currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
+                form.reset();
+                message.textContent = "Your build was uploaded successfully.";
+            } catch (error) {
+                console.error("Unable to upload user build.", error);
+                if (imageReference) {
+                    try {
+                        await deleteObject(imageReference);
+                    } catch (cleanupError) {
+                        console.error("Unable to remove the image after the build upload failed.", cleanupError);
+                    }
+                }
+                message.textContent = "Unable to upload your build. Please try again later.";
+            } finally {
+                uploading = false;
+                uploadButton.disabled = !currentUser;
+            }
+        });
+    </script>
+    <script type="module" src="js/site-header.js"></script>
+</body>
+</html>
