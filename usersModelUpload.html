@@ -70,6 +70,20 @@
         let currentUser = null;
         let uploading = false;
 
+        function getUploadErrorMessage(error) {
+            const errorCode = error && typeof error.code === "string" ? error.code : "unknown-error";
+            const guidance = {
+                "storage/unauthorized": "Firebase Storage rules rejected the image. Check that signed-in users can upload to their own userBuilds folder.",
+                "storage/unauthenticated": "Your sign-in expired. Sign in again and retry the upload.",
+                "storage/bucket-not-found": "The configured Firebase Storage bucket was not found. Check that Storage is enabled and the bucket name is correct.",
+                "storage/quota-exceeded": "The Firebase Storage quota has been exceeded.",
+                "permission-denied": "Firestore rules rejected the gallery entry. Check that signed-in users can add documents to userBuilds."
+            };
+            const detail = guidance[errorCode]
+                || (error instanceof Error ? error.message : String(error));
+            return `Unable to upload your build (${errorCode}): ${detail}`;
+        }
+
         onAuthStateChanged(auth, (user) => {
             currentUser = user;
             uploadButton.disabled = !user || uploading;
@@ -102,10 +116,12 @@
             uploadButton.disabled = true;
             message.textContent = "Uploading your build...";
             let imageReference;
+            let imageUploaded = false;
             try {
                 const safeFileName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
                 imageReference = ref(storage, `userBuilds/${currentUser.uid}/${Date.now()}-${safeFileName}`);
                 await uploadBytes(imageReference, imageFile, { contentType: imageFile.type });
+                imageUploaded = true;
                 const imageUrl = await getDownloadURL(imageReference);
                 await addDoc(collection(database, "userBuilds"), {
                     imageUrl,
@@ -117,14 +133,14 @@
                 message.textContent = "Your build was uploaded successfully.";
             } catch (error) {
                 console.error("Unable to upload user build.", error);
-                if (imageReference) {
+                if (imageReference && imageUploaded) {
                     try {
                         await deleteObject(imageReference);
                     } catch (cleanupError) {
                         console.error("Unable to remove the image after the build upload failed.", cleanupError);
                     }
                 }
-                message.textContent = "Unable to upload your build. Please try again later.";
+                message.textContent = getUploadErrorMessage(error);
             } finally {
                 uploading = false;
                 uploadButton.disabled = !currentUser;
