@@ -1,1 +1,88 @@
+<!DOCTYPE html>
 <!-- this should be just google stuff then return to main page -->
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Hangar - Login</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <a href="index.html">About Us</a>
+        <a href="modelGallery.html">Model Kits</a>
+        <a href="usersModelGallery.html">Builds</a>
+        <a href="login.html">Login</a>
+    </header>
+
+    <main class="about-us">
+        <h1>Sign in to The Hangar</h1>
+        <p>Use your Google account to sign in.</p>
+        <button id="google-login" type="button">Sign in with Google</button>
+        <button id="google-logout" type="button" hidden>Sign out</button>
+        <p id="login-message" role="status"></p>
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+            import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+            const firebaseConfig = {
+                apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+                authDomain: "database2026-7e4bd.firebaseapp.com",
+                databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+                projectId: "database2026-7e4bd",
+                storageBucket: "database2026-7e4bd.firebasestorage.app",
+                messagingSenderId: "133541259769",
+                appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+                measurementId: "G-PKWGQWZV9X"
+            };
+            //AB connect firebase and set up Google sign in
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const provider = new GoogleAuthProvider();
+
+            const loginButton = document.getElementById("google-login");
+            const message = document.getElementById("login-message");
+            //open Google sign in when button clichked
+            loginButton.addEventListener("click", async function () {
+                loginButton.disabled = true;
+                message.textContent = "Signing in...";
+
+                try {
+                    await signInWithPopup(auth, provider);
+                    window.location.href = "index.html";
+                } catch (error) {
+                    message.textContent = " sign-in failed. Please try again." + error.code;
+                    loginButton.disabled = false;
+                }
+            });
+            //AB show who is sign in
+            const logoutButton = document.getElementById("google-logout");
+
+            onAuthStateChanged(auth, function (user) {
+                if (user) {
+                    message.textContent = "Signed in as " + user.displayName;
+                    loginButton.hidden = true;
+
+                    logoutButton.hidden = false;
+                } else {
+                    message.textContent = "you are signed out.";
+                    loginButton.hidden = false;
+                    loginButton.disabled = false;
+                    logoutButton.hidden = true;
+                }
+            });
+            //AB sign out when button clicked
+            logoutButton.addEventListener("click", async function () {
+                try {
+                    await signOut(auth);
+
+                } catch (error) {
+                    message.textContent = "Sign-out failed. Please try again.";
+                }
+            });
+        </script>
+    </main>
+</body>
+
+</html>
