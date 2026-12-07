@@ -1,1 +1,110 @@
 <!-- rating system (x/10 for simplicity in display), text review(optional), also save user const to database-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Hangar - Review</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <a href="index.html">About Us</a>
+        <a href="modelGallery.html">Model Kits</a>
+        <a href="usersModelGallery.html">Builds</a>
+        <a href="login.html">Login</a>
+    </header>
+
+    <main class="about-us">
+        <!-- AB: Model rating and optional review -->
+        <h1>Review a Model</h1>
+
+        <form id="review-form">
+            <label for="rating">Rating (1–10)</label>
+            <input id="rating" type="number" min="1" max="10" step="1" required>
+
+            <p>
+                <label for="review-text">Your review (optional)</label>
+                <br>
+                <textarea id="review-text" rows="5" maxlength="1000"></textarea>
+            </p>
+
+            <button type="submit" disabled>Submit review</button>
+        </form>
+
+        <p id="review-message" role="status">
+            Review submission is not connected yet.
+        </p>
+    </main>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+            authDomain: "database2026-7e4bd.firebaseapp.com",
+            databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+            projectId: "database2026-7e4bd",
+            storageBucket: "database2026-7e4bd.firebasestorage.app",
+            messagingSenderId: "133541259769",
+            appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+            measurementId: "G-PKWGQWZV9X"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+        //AB id the model being reviewed
+        const params = new URLSearchParams(window.location.search);
+        const modelId = params.get("id");
+        const message = document.getElementById("review-message");
+        if (!modelId) {
+            message.textContent = " Choose a model from the gallery before reviewing.";
+        }
+        const form = document.getElementById("review-form");
+        const button = form.querySelector("button");
+
+        button.disabled = true;
+
+        onAuthStateChanged(auth, function (user) {
+            button.disabled = !modelId || !user;
+
+            if (!modelId) {
+                message.textContent = "Choose a model from the gallery first.";
+            } else if (!user) {
+                message.textContent = "Use Login above to sign in before reviewing.";
+            } else {
+                message.textContent = "Choose a rating and submit your review.";
+            }
+        });
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            if (!modelId || !form.reportValidity()) return;
+
+            button.disabled = true;
+            message.textContent = "Saving...";
+
+            try {
+                await push(ref(db, "reviews"), {
+                    modelId: modelId,
+                    rating: Number(document.getElementById("rating").value),
+                    review: document.getElementById("review-text").value.trim(),
+                    createdAt: Date.now()
+                });
+
+                message.textContent = "Review saved!";
+                form.reset();
+            } catch (error) {
+                message.textContent = "Could not save: " + error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>
