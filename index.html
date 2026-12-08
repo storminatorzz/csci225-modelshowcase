@@ -26,6 +26,19 @@
                 <a href="usersModelUpload.html">Upload your build</a>
             </nav>
         </details>
+        <script>
+            document.querySelectorAll('.site-dropdown').forEach(dropdown => {
+                dropdown.addEventListener('toggle', event => {
+                    if (dropdown.open) {
+                        document.querySelectorAll('.site-dropdown').forEach(otherDropdown => {
+                            if (otherDropdown !== dropdown) {
+                                otherDropdown.removeAttribute('open');
+                            }
+                        });
+                    }
+                });
+            });
+        </script>
         <a href="login.html">Login</a>
     </header>
     <main>
@@ -33,12 +46,13 @@
         <section class="about-us">
             <h1>The Hangar</h1>
             <h2>Model Kits, Builds, Collectors</h2>
-            <p>Welcome to The Hangar! Your ultimate destination for model kits, builds, and collectors who enjoy
+            <p>Welcome to <b>The Hangar</b>! Your ultimate destination for model kits, builds, and collectors who enjoy
                 exploring kits!</p>
 
             <h2>Our Purpose</h2>
-            <p>At The Hangar Our goal is to help visitors discover model kits through pictures and link to stores. We
-                also have features for leaving ratings and reviews.</p>
+            <p>At <b>The Hangar</b>, our goal is to help visitors discover model kits through pictures and link to stores. 
+                <br>
+                We also have features for leaving ratings and reviews.</p>
 
             <h2>Our Team</h2>
             <p>We are a passionate group of model enthusiasts dedicated to providing the best experience for collectors

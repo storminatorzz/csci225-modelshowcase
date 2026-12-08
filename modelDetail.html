@@ -27,6 +27,19 @@
                 <a href="usersModelUpload.html">Upload your build</a>
             </nav>
         </details>
+        <script>
+            document.querySelectorAll('.site-dropdown').forEach(dropdown => {
+                dropdown.addEventListener('toggle', event => {
+                    if (dropdown.open) {
+                        document.querySelectorAll('.site-dropdown').forEach(otherDropdown => {
+                            if (otherDropdown !== dropdown) {
+                                otherDropdown.removeAttribute('open');
+                            }
+                        });
+                    }
+                });
+            });
+        </script>
         <a href="login.html">Login</a>
     </header>
     <main class="model-detail">

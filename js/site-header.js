@@ -37,6 +37,15 @@ function addSeriesMenus(container, models) {
     const menuItems = seriesNames.map((series) => {
         const seriesDetails = document.createElement("details");
         seriesDetails.className = "site-dropdown__series";
+        seriesDetails.addEventListener("toggle", () => {
+            if (seriesDetails.open) {
+                document.querySelectorAll(".site-dropdown__series").forEach((otherDetails) => {
+                    if (otherDetails !== seriesDetails) {
+                        otherDetails.removeAttribute("open");
+                    }
+                });
+            }
+        });
 
         const summary = document.createElement("summary");
         summary.textContent = series;
