@@ -1,198 +1,233 @@
 <!DOCTYPE html>
-    <head>
-        <title>The Hangar</title>
-        <meta charset="UTF-8">
-        <link rel="stylesheet" href="css/main.css">
-    </head>
-    <body>
-        <header class="site-header">
-            <a href="index.html">About Us</a>
-            <details class="site-dropdown">
-                <summary>Model Kits</summary>
-                <nav class="site-dropdown__menu site-dropdown__menu--models" aria-label="Model Kits">
-                    <a href="modelGallery.html">Model Kit Gallery</a>
-                    <div data-model-kit-series-list>
-                        <p role="status">Loading model kits...</p>
-                    </div>
-                </nav>
-            </details>
-            <details class="site-dropdown">
-                <summary>Builds</summary>
-                <nav class="site-dropdown__menu" aria-label="Builds">
-                    <a href="usersModelGallery.html">User builds gallery</a>
-                    <a href="usersModelUpload.html">Upload your build</a>
-                </nav>
-            </details>
-            <a href="login.html">Login</a>
-        </header>
-        <main>
-            <section id="slidingGalleryFilter">
 
-            </section>
-            <section id="slidingGallery">
-                <div class="model-gallery-track">
-                    <button id="slideLeftArrow" type="button" aria-label="Show previous models">&larr;</button>
-                    <div id="modelGallerySlides" class="model-gallery-slides"></div>
-                    <button id="slideRightArrow" type="button" aria-label="Show next models">&rarr;</button>
+<head>
+    <title>The Hangar</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <a href="index.html">About Us</a>
+        <details class="site-dropdown">
+            <summary>Model Kits</summary>
+            <nav class="site-dropdown__menu site-dropdown__menu--models" aria-label="Model Kits">
+                <a href="modelGallery.html">Model Kit Gallery</a>
+                <div data-model-kit-series-list>
+                    <p role="status">Loading model kits...</p>
                 </div>
-                <p id="slidingGalleryMessage" role="status" aria-live="polite"></p>
-            </section>
-            <footer></footer>
-        </main>
+            </nav>
+        </details>
+        <details class="site-dropdown">
+            <summary>Builds</summary>
+            <nav class="site-dropdown__menu" aria-label="Builds">
+                <a href="usersModelGallery.html">User builds gallery</a>
+                <a href="usersModelUpload.html">Upload your build</a>
+            </nav>
+        </details>
+        <a href="login.html">Login</a>
+    </header>
+    <main>
+        <section id="slidingGalleryFilter">
+            <p>
+                <label for="modelSearch">Search Model kits</label>
+                <input id="modelSearch" type="search" placeholder="Enter a name, brand, or keyword">
+            </p>
+
+        </section>
+        <section id="slidingGallery">
+            <div class="model-gallery-track">
+                <button id="slideLeftArrow" type="button" aria-label="Show previous models">&larr;</button>
+                <div id="modelGallerySlides" class="model-gallery-slides"></div>
+                <button id="slideRightArrow" type="button" aria-label="Show next models">&rarr;</button>
+            </div>
+            <p id="slidingGalleryMessage" role="status" aria-live="polite"></p>
+        </section>
+        <footer></footer>
+    </main>
 
 
 
-        <script type="module">
-            import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-            import { collection, getDocs, getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-            const firebaseConfig = {
-                apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
-                authDomain: "database2026-7e4bd.firebaseapp.com",
-                databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
-                projectId: "database2026-7e4bd",
-                storageBucket: "database2026-7e4bd.firebasestorage.app",
-                messagingSenderId: "133541259769",
-                appId: "1:133541259769:web:a6fb15ed00d35a79987528",
-                measurementId: "G-PKWGQWZV9X"
-            };
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { collection, getDocs, getFirestore } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        const firebaseConfig = {
+            apiKey: "AIzaSyCW0ggbCNlRftKoKb2x8GK5Vp8vxJ3Mgzk",
+            authDomain: "database2026-7e4bd.firebaseapp.com",
+            databaseURL: "https://database2026-7e4bd-default-rtdb.firebaseio.com",
+            projectId: "database2026-7e4bd",
+            storageBucket: "database2026-7e4bd.firebasestorage.app",
+            messagingSenderId: "133541259769",
+            appId: "1:133541259769:web:a6fb15ed00d35a79987528",
+            measurementId: "G-PKWGQWZV9X"
+        };
 
-            // Initialize Firebase
-            const app = initializeApp(firebaseConfig);
-            const database = getFirestore(app);
-            const placeholderImage = "img/placeholderGundam.jpg";
-            const minimumCardWidth = 220;
-            const trackGap = 12;
-            const cardGap = 12;
-            const arrowWidth = 44;
-            let galleryObjects = [];
-            let firstVisibleIndex = 0;
-            let visibleCardCount = 0;
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const database = getFirestore(app);
+        const placeholderImage = "img/placeholderGundam.jpg";
+        const minimumCardWidth = 220;
+        const trackGap = 12;
+        const cardGap = 12;
+        const arrowWidth = 44;
+        let galleryObjects = [];
+        let firstVisibleIndex = 0;
+        let visibleCardCount = 0;
 
-            function copyDatabaseObjects(data) {
-                if (Array.isArray(data)) {
-                    return data
-                        .filter((item) => item && typeof item === "object")
-                        .map((item) => ({ ...item }));
-                }
-                if (data && typeof data === "object") {
-                    return Object.entries(data).map(([id, item]) => ({
-                        ...(item && typeof item === "object" ? item : { value: item }),
-                        id
-                    }));
-                }
-                return [];
+        function copyDatabaseObjects(data) {
+            if (Array.isArray(data)) {
+                return data
+                    .filter((item) => item && typeof item === "object")
+                    .map((item) => ({ ...item }));
             }
-
-            function getModelName(model) {
-                return model.Name ?? model.name ?? model.modelName ?? model.title ?? model.kitName ?? "";
+            if (data && typeof data === "object") {
+                return Object.entries(data).map(([id, item]) => ({
+                    ...(item && typeof item === "object" ? item : { value: item }),
+                    id
+                }));
             }
+            return [];
+        }
 
-            function getModelImage(model) {
-                const image = model["Img path"] ?? model.imageUrl ?? model.imageURL ?? model.image ?? model.img ?? model.photo;
-                if (typeof image === "string" && image.length > 0) {
-                    const path = image.trim().replace(/\\/g, "/");
-                    if (/^(?:https?:|data:|blob:|\/|\.{1,2}\/|img\/)/i.test(path)) {
-                        return path;
-                    }
-                    return `img/${path}`;
+        function getModelName(model) {
+            return model.Name ?? model.name ?? model.modelName ?? model.title ?? model.kitName ?? "";
+        }
+
+        function getModelImage(model) {
+            const image = model["Img path"] ?? model.imageUrl ?? model.imageURL ?? model.image ?? model.img ?? model.photo;
+            if (typeof image === "string" && image.length > 0) {
+                const path = image.trim().replace(/\\/g, "/");
+                if (/^(?:https?:|data:|blob:|\/|\.{1,2}\/|img\/)/i.test(path)) {
+                    return path;
                 }
-                if (image && typeof image.url === "string") {
-                    return image.url;
-                }
-                return placeholderImage;
+                return `img/${path}`;
             }
-
-            function setGalleryObjects(objects) {
-                galleryObjects = copyDatabaseObjects(objects);
-                firstVisibleIndex = 0;
-                renderSlides();
+            if (image && typeof image.url === "string") {
+                return image.url;
             }
+            return placeholderImage;
+        }
 
-            function getVisibleCardCount() {
-                const track = document.querySelector(".model-gallery-track");
-                const availableSlideWidth = track.clientWidth - (arrowWidth * 2) - (trackGap * 2);
-                const cardCapacity = Math.max(1, Math.floor(
-                    (availableSlideWidth + cardGap) / (minimumCardWidth + cardGap)
-                ));
-                return Math.max(1, Math.min(galleryObjects.length || 1, cardCapacity));
-            }
+        // AB Keep all models so clearing search restores the gallery.
+        let allGalleryObjects = [];
 
-            function renderSlides() {
-                const message = document.getElementById("slidingGalleryMessage");
-                const slidesContainer = document.getElementById("modelGallerySlides");
-                visibleCardCount = getVisibleCardCount();
-                slidesContainer.style.gridTemplateColumns = `repeat(${visibleCardCount}, minmax(0, 1fr))`;
-                slidesContainer.replaceChildren();
+        function setGalleryObjects(objects) {
+            allGalleryObjects = copyDatabaseObjects(objects);
+            applyGallerySearch();
+        }
 
-                if (galleryObjects.length === 0) {
-                    message.textContent = "No model kits are available.";
-                    return;
-                }
+        // AB Search the model information as the user types.
+        function applyGallerySearch() {
+            const search = document.getElementById("modelSearch")
+                .value.trim().toLowerCase();
 
-                message.textContent = "";
-                for (let offset = 0; offset < visibleCardCount; offset += 1) {
-                    const modelIndex = (firstVisibleIndex + offset) % galleryObjects.length;
-                    const model = galleryObjects[modelIndex];
-                    const name = getModelName(model);
-                    const card = document.createElement("article");
-                    card.className = "model-gallery-card";
-                    const detailLink = document.createElement("a");
-                    detailLink.className = "model-gallery-link";
-                    if (model.id) {
-                        detailLink.href = `modelDetail.html?id=${encodeURIComponent(model.id)}`;
-                    } else {
-                        detailLink.setAttribute("aria-disabled", "true");
-                    }
-                    const imageFrame = document.createElement("div");
-                    imageFrame.className = "model-gallery-image-frame";
-                    const image = document.createElement("img");
-                    image.className = "model-gallery-image";
-                    image.src = getModelImage(model);
-                    image.alt = name || "Model kit";
-                    imageFrame.append(image);
-                    const modelName = document.createElement("p");
-                    modelName.className = "model-gallery-name";
-                    modelName.textContent = name;
-                    detailLink.append(imageFrame, modelName);
-                    card.append(detailLink);
-                    slidesContainer.append(card);
-                }
-            }
+            galleryObjects = allGalleryObjects.filter(function (model) {
+                const text = Object.values(model)
+                    .filter(function (value) {
+                        return typeof value === "string";
+                    })
+                    .join(" ")
+                    .toLowerCase();
 
-            function moveSlides(amount) {
-                if (galleryObjects.length === 0) {
-                    return;
-                }
-                firstVisibleIndex = (firstVisibleIndex + amount + galleryObjects.length) % galleryObjects.length;
-                renderSlides();
-            }
-
-            document.getElementById("slideLeftArrow").addEventListener("click", () => moveSlides(-1));
-            document.getElementById("slideRightArrow").addEventListener("click", () => moveSlides(1));
-            window.addEventListener("resize", () => {
-                if (getVisibleCardCount() !== visibleCardCount) {
-                    renderSlides();
-                }
+                return text.includes(search);
             });
-            window.modelGallery = { setObjects: setGalleryObjects };
 
-            async function loadModelKits() {
-                const message = document.getElementById("slidingGalleryMessage");
-                message.textContent = "Loading model kits...";
-                try {
-                    const snapshot = await getDocs(collection(database, "modelKits"));
-                    setGalleryObjects(snapshot.docs.map((document) => ({
-                        ...document.data(),
-                        id: document.id
-                    })));
-                } catch (error) {
-                    console.error("Unable to load model kits from Firebase.", error);
-                    message.textContent = "Unable to load model kits. Please try again later.";
-                }
+            firstVisibleIndex = 0;
+            renderSlides();
+        }
+
+        document.getElementById("modelSearch")
+            .addEventListener("input", applyGallerySearch);
+
+
+        function getVisibleCardCount() {
+            const track = document.querySelector(".model-gallery-track");
+            const availableSlideWidth = track.clientWidth - (arrowWidth * 2) - (trackGap * 2);
+            const cardCapacity = Math.max(1, Math.floor(
+                (availableSlideWidth + cardGap) / (minimumCardWidth + cardGap)
+            ));
+            return Math.max(1, Math.min(galleryObjects.length || 1, cardCapacity));
+        }
+
+        function renderSlides() {
+            const message = document.getElementById("slidingGalleryMessage");
+            const slidesContainer = document.getElementById("modelGallerySlides");
+            visibleCardCount = getVisibleCardCount();
+            slidesContainer.style.gridTemplateColumns = `repeat(${visibleCardCount}, minmax(0, 220px))`;
+            slidesContainer.replaceChildren();
+
+            if (galleryObjects.length === 0) {
+                message.textContent = allGalleryObjects.length >0
+                    ? "No models match your search."
+                    : "No model kits are available.";
+                return;
             }
 
-            loadModelKits();
-        </script>
-        <script type="module" src="js/site-header.js"></script>
-    </body>
-</html> 
+            message.textContent = "";
+            for (let offset = 0; offset < visibleCardCount; offset += 1) {
+                const modelIndex = (firstVisibleIndex + offset) % galleryObjects.length;
+                const model = galleryObjects[modelIndex];
+                const name = getModelName(model);
+                const card = document.createElement("article");
+                card.className = "model-gallery-card";
+                const detailLink = document.createElement("a");
+                detailLink.className = "model-gallery-link";
+                if (model.id) {
+                    detailLink.href = `modelDetail.html?id=${encodeURIComponent(model.id)}`;
+                } else {
+                    detailLink.setAttribute("aria-disabled", "true");
+                }
+                const imageFrame = document.createElement("div");
+                imageFrame.className = "model-gallery-image-frame";
+                const image = document.createElement("img");
+                image.className = "model-gallery-image";
+                image.src = getModelImage(model);
+                image.alt = name || "Model kit";
+                imageFrame.append(image);
+                const modelName = document.createElement("p");
+                modelName.className = "model-gallery-name";
+                modelName.textContent = name;
+                detailLink.append(imageFrame, modelName);
+                card.append(detailLink);
+                slidesContainer.append(card);
+            }
+        }
+
+        function moveSlides(amount) {
+            if (galleryObjects.length === 0) {
+                return;
+            }
+            firstVisibleIndex = (firstVisibleIndex + amount + galleryObjects.length) % galleryObjects.length;
+            renderSlides();
+        }
+
+        document.getElementById("slideLeftArrow").addEventListener("click", () => moveSlides(-1));
+        document.getElementById("slideRightArrow").addEventListener("click", () => moveSlides(1));
+        window.addEventListener("resize", () => {
+            if (getVisibleCardCount() !== visibleCardCount) {
+                renderSlides();
+            }
+        });
+        window.modelGallery = { setObjects: setGalleryObjects };
+
+        async function loadModelKits() {
+            const message = document.getElementById("slidingGalleryMessage");
+            message.textContent = "Loading model kits...";
+            try {
+                const snapshot = await getDocs(collection(database, "modelKits"));
+                setGalleryObjects(snapshot.docs.map((document) => ({
+                    ...document.data(),
+                    id: document.id
+                })));
+            } catch (error) {
+                console.error("Unable to load model kits from Firebase.", error);
+                message.textContent = "Unable to load model kits. Please try again later.";
+            }
+        }
+
+        loadModelKits();
+    </script>
+    <script type="module" src="js/site-header.js"></script>
+</body>
+
+</html>
