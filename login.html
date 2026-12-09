@@ -79,7 +79,7 @@
                     await signInWithPopup(auth, provider);
                     window.location.href = "index.html";
                 } catch (error) {
-                    message.textContent = " sign-in failed. Please try again." + error.code;
+                    message.textContent = " Sign-in failed. Please try again." + error.code;
                     loginButton.disabled = false;
                 }
             });
@@ -93,7 +93,7 @@
 
                     logoutButton.hidden = false;
                 } else {
-                    message.textContent = "you are signed out.";
+                    message.textContent = "You are signed out.";
                     loginButton.hidden = false;
                     loginButton.disabled = false;
                     logoutButton.hidden = true;
